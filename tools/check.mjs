@@ -44,6 +44,19 @@ await sleep(1500);
 await ev("localStorage.clear()"); await send("Page.reload"); await sleep(1500);
 
 const results = {};
+// 잠금 화면: 틀린 비밀번호 → 오류, 맞는 비밀번호 → 열림
+const PW = process.env.PW || "";
+results.lockShown = await ev("!document.querySelector('#lock').hidden");
+await shot("0-lock.png");
+const tryPw = async (pw) => {
+  await ev(`document.querySelector('#pw').value = ${JSON.stringify(pw)}; document.querySelector('#lockForm').requestSubmit()`);
+  for (let i = 0; i < 40; i++) { await sleep(250); if (!(await ev("document.querySelector('#lockMsg').textContent")).includes("여는 중")) break; }
+};
+await tryPw("0000");
+results.wrongPw = await ev("document.querySelector('#lockMsg').textContent");
+await tryPw(PW);
+await sleep(800);
+results.unlocked = await ev("document.querySelector('#lock').hidden");
 results.cards = await ev("document.querySelectorAll('.card').length");
 results.title = await ev("document.title");
 await shot("1-lords-prayer.png");
@@ -92,7 +105,7 @@ for (const id of ["ps23", "th5", "ps1"]) {
 
 // 전체 재생: 1.0배·1회로 맞추고 몇 구절 넘어가는지
 await ev("localStorage.setItem('prayer-app', JSON.stringify({prayer:'lp',show:{ko:true,en:true,pron:true},speed:1,repeat:1}))");
-await send("Page.reload"); await sleep(1500);
+await send("Page.reload"); await sleep(2500);
 await ev("document.querySelector('#play').click()");
 await sleep(12000);
 results.afterPlayAllActive = await ev("document.querySelector('.card.active')?.dataset.i");
@@ -102,15 +115,13 @@ await shot("2-playing.png");
 // 단어 뜻 사전 확인
 results.toastProbe = await ev("(() => { const w = document.querySelector('.w[data-word=\"hallowed\"]'); return !!w; })()");
 
-// 구절 오디오 파일이 모두 열리는지
-results.audioOk = await ev(`(async () => {
-  let ok = 0;
-  for (const p of window.PRAYERS) for (let i = 0; i < p.lines.length; i++) {
-    const r = await fetch('audio/' + p.id + '-' + String(i + 1).padStart(2, '0') + '.m4a');
-    if (r.ok) ok++;
-  }
-  return ok;
-})()`);
+// 구절 음성이 실제로 재생되는지 (잠금 푼 음성)
+results.audioPlays = await ev("new Promise(r => setTimeout(() => r(window.__dbg.audio.currentTime > 0.3 || window.__dbg.audio.ended), 300))");
+// 단어 음성 묶음
+results.wordUrls = await ev("Object.keys(window.__dbg.pack().wordUrls).length");
+// 저장된 키로 다시 열기 (비밀번호 다시 안 물음)
+await send("Page.reload"); await sleep(2500);
+results.reopenNoLock = await ev("document.querySelector('#lock').hidden && document.querySelectorAll('.card').length");
 results.sw = await ev("navigator.serviceWorker.getRegistration().then(r => !!r)");
 
 console.log(JSON.stringify(results, null, 2));

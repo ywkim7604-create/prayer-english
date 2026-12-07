@@ -1,3 +1,4 @@
 samples/
 .venv/
 .DS_Store
+content/

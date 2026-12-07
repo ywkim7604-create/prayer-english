@@ -11,15 +11,20 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="locked">
+  <div id="lock" class="lock" hidden>
+    <form id="lockForm" class="lock-box">
+      <div class="lock-mark">✝</div>
+      <h1>기도문 영어</h1>
+      <p>비밀번호를 입력해 주세요</p>
+      <input id="pw" type="password" inputmode="numeric" autocomplete="current-password" aria-label="비밀번호">
+      <button type="submit">열기</button>
+      <p id="lockMsg" class="lock-msg" role="status"></p>
+    </form>
+  </div>
+
   <header class="top">
-    <nav class="tabs" role="tablist">
-      <button role="tab" data-prayer="lp" aria-selected="true">주기도문</button>
-      <button role="tab" data-prayer="ac" aria-selected="false">사도신경</button>
-      <button role="tab" data-prayer="ps23" aria-selected="false">시편 23편</button>
-      <button role="tab" data-prayer="th5" aria-selected="false">살전 5:16-18</button>
-      <button role="tab" data-prayer="ps1" aria-selected="false">시편 1편</button>
-    </nav>
+    <nav class="tabs" role="tablist"></nav>
     <div class="toggles" aria-label="보이는 줄">
       <button class="chip" data-show="ko" aria-pressed="true">한글</button>
       <button class="chip" data-show="en" aria-pressed="true">영어</button>
@@ -40,7 +45,6 @@
 
   <div id="toast" class="toast" role="status" hidden></div>
 
-  <script src="prayers.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

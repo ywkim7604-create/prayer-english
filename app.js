@@ -13,22 +13,63 @@
   const speedBtn = $("#speed");
   const repeatBtn = $("#repeat");
   const toastEl = $("#toast");
+  const tabsEl = $(".tabs");
 
   // ---- 상태 ---------------------------------------------------------------
   const saved = JSON.parse(localStorage.getItem("prayer-app") || "{}");
   const state = {
-    prayer: window.PRAYERS.some((p) => p.id === saved.prayer) ? saved.prayer : "lp",
+    prayer: saved.prayer || "lp",
     show: Object.assign({ ko: true, en: true, pron: true }, saved.show),
     speed: SPEEDS.includes(saved.speed) ? saved.speed : 0.8,
     repeat: REPEATS.includes(saved.repeat) ? saved.repeat : 1,
     size: SIZES.includes(saved.size) ? saved.size : 1,
   };
   const save = () => localStorage.setItem("prayer-app", JSON.stringify(state));
-  const prayer = () => window.PRAYERS.find((p) => p.id === state.prayer);
 
-  // 모든 기도문의 단어 뜻을 한 사전으로 모은다 (같은 단어는 어느 구절에서 눌러도 뜻이 나오게)
-  const dict = {};
-  for (const p of window.PRAYERS) for (const l of p.lines) Object.assign(dict, l.words);
+  // ---- 잠금 풀기: enc/ 의 파일은 비밀번호로 만든 키로만 열린다 -------------------
+  const KEY_STORE = "prayer-key";
+  const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const toB64 = (u) => btoa(String.fromCharCode(...u));
+  let aesKey = null;
+  let sections = [];   // [{ id, title, group, file }]
+  let pack = null;     // 지금 보는 본문 { section, lineUrls, wordUrls, dict }
+
+  async function keyFromPassword(pw) {
+    const info = await (await fetch("enc/key.json", { cache: "no-cache" })).json();
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
+    return new Uint8Array(await crypto.subtle.deriveBits(
+      { name: "PBKDF2", hash: "SHA-256", salt: fromB64(info.salt), iterations: info.iter }, base, 256));
+  }
+  const useKey = async (raw) => { aesKey = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]); };
+
+  async function openFile(file) {
+    const res = await fetch("enc/" + file);
+    if (!res.ok) throw new TypeError("not found: " + file);
+    const buf = new Uint8Array(await res.arrayBuffer());
+    return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.subarray(0, 12) }, aesKey, buf.subarray(12)));
+  }
+
+  async function loadIndex() {
+    sections = JSON.parse(new TextDecoder().decode(await openFile("index.bin"))).sections;
+  }
+
+  async function loadPack(entry) {
+    const u = await openFile(entry.file);
+    const hl = new DataView(u.buffer, u.byteOffset).getUint32(0);
+    const h = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + hl)));
+    const base = 4 + hl;
+    const url = ([o, n]) => URL.createObjectURL(new Blob([u.subarray(base + o, base + o + n)], { type: "audio/mp4" }));
+    const dict = {};
+    for (const l of h.section.lines) Object.assign(dict, l.words);
+    return {
+      section: h.section,
+      lineUrls: h.lines.map(url),
+      wordUrls: Object.fromEntries(Object.entries(h.words).map(([k, p]) => [k, url(p)])),
+      dict,
+    };
+  }
+
+  const prayer = () => pack.section;
 
   // ---- 화면 그리기 --------------------------------------------------------
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -49,7 +90,7 @@
         <div class="en" lang="en">${wrapWords(l.en)}</div>
         <div class="pron">${esc(l.pron)}</div>
       </article>`).join("") + (p.source ? `<p class="source">${esc(p.source)}</p>` : "");
-    document.querySelectorAll(".tabs button").forEach((b) => {
+    tabsEl.querySelectorAll("button").forEach((b) => {
       const on = b.dataset.prayer === state.prayer;
       b.setAttribute("aria-selected", String(on));
       if (on) b.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -84,7 +125,7 @@
 
   const play = { mode: null, idx: 0, left: 0, timer: null };
 
-  const srcFor = (i) => `audio/${state.prayer}-${String(i + 1).padStart(2, "0")}.m4a`;
+  const srcFor = (i) => pack.lineUrls[i];
 
   function highlight(i) {
     linesEl.querySelectorAll(".card.active").forEach((c) => c.classList.remove("active"));
@@ -148,8 +189,10 @@
   function playWord(word) {
     const key = word.replace(/[^A-Za-z]/g, "").toLowerCase();
     window.speechSynthesis && speechSynthesis.cancel();
+    const src = pack.wordUrls[key];
+    if (!src) { speakWord(word); return; }
     wordAudio.onerror = () => speakWord(word);
-    wordAudio.src = `audio/words/${key}.m4a`;
+    wordAudio.src = src;
     wordAudio.playbackRate = state.speed;
     wordAudio.addEventListener("loadedmetadata", () => { wordAudio.playbackRate = state.speed; }, { once: true });
     wordAudio.play().catch(() => speakWord(word));
@@ -197,7 +240,7 @@
       stop();
       const word = w.dataset.word;
       playWord(word);
-      const meaning = dict[word.toLowerCase()];
+      const meaning = pack.dict[word.toLowerCase()];
       toast(meaning ? `${word} — ${meaning}` : word);
     }, LONG_PRESS_MS);
   });
@@ -244,14 +287,37 @@
     applyControls(); save();
   });
 
-  document.querySelector(".tabs").addEventListener("click", (e) => {
+  tabsEl.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-prayer]");
     if (!b || b.dataset.prayer === state.prayer) return;
-    stop();
-    state.prayer = b.dataset.prayer;
-    render(); save();
-    window.scrollTo({ top: 0 });
+    selectSection(b.dataset.prayer);
   });
+
+  let loadToken = 0;
+  async function selectSection(id) {
+    stop();
+    const entry = sections.find((x) => x.id === id) || sections[0];
+    state.prayer = entry.id; save();
+    tabsEl.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.prayer === entry.id)));
+    const token = ++loadToken;
+    linesEl.innerHTML = '<p class="loading">불러오는 중…</p>';
+    try {
+      const next = await loadPack(entry);
+      if (token !== loadToken) return;
+      if (pack) [...pack.lineUrls, ...Object.values(pack.wordUrls)].forEach((u) => URL.revokeObjectURL(u));
+      pack = next;
+      render();
+      window.scrollTo({ top: 0 });
+    } catch (err) {
+      if (token !== loadToken) return;
+      linesEl.innerHTML = '<p class="loading">불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p>';
+    }
+  }
+
+  function renderTabs() {
+    tabsEl.innerHTML = sections.map((x) =>
+      `<button role="tab" data-prayer="${esc(x.id)}" aria-selected="false">${esc(x.title.ko)}</button>`).join("");
+  }
 
   document.querySelector(".toggles").addEventListener("click", (e) => {
     const sz = e.target.closest("button[data-size]");
@@ -273,7 +339,59 @@
   });
 
   // ---- 시작 ---------------------------------------------------------------
-  render();
+  const lockEl = $("#lock");
+  const pwEl = $("#pw");
+  const lockMsg = $("#lockMsg");
+
+  async function enter() {
+    lockEl.hidden = true;
+    document.body.classList.remove("locked");
+    renderTabs();
+    await selectSection(state.prayer);
+  }
+
+  function showLock(msg = "") {
+    lockEl.hidden = false;
+    document.body.classList.add("locked");
+    lockMsg.textContent = msg;
+    pwEl.value = "";
+    setTimeout(() => pwEl.focus(), 50);
+  }
+
+  $("#lockForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pw = pwEl.value.trim();
+    if (!pw) return;
+    lockMsg.textContent = "여는 중…";
+    let raw;
+    try {
+      raw = await keyFromPassword(pw);
+      await useKey(raw);
+      await loadIndex();
+    } catch (err) {
+      showLock(err && err.name === "OperationError" ? "비밀번호가 달라요" : "인터넷 연결을 확인해 주세요");
+      return;
+    }
+    localStorage.setItem(KEY_STORE, toB64(raw)); // 이 기기는 다음부터 묻지 않음
+    await enter();
+  });
+
+  (async () => {
+    const savedKey = localStorage.getItem(KEY_STORE);
+    if (!savedKey) { showLock(); return; }
+    try {
+      await useKey(fromB64(savedKey));
+      await loadIndex();
+    } catch (err) {
+      if (err && err.name === "OperationError") { localStorage.removeItem(KEY_STORE); showLock("비밀번호를 다시 입력해 주세요"); }
+      else showLock("인터넷 연결을 확인해 주세요");
+      return;
+    }
+    await enter();
+  })();
+
+  window.__dbg = { pack: () => pack, audio, wordAudio }; // 점검 스크립트용
+
   applyShow();
   applySize();
   applyControls();
