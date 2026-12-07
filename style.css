@@ -117,3 +117,4 @@ body.locked .top, body.locked main, body.locked .hint, body.locked .player { vis
 .loading { text-align: center; color: var(--quiet); padding: 40px 0; }
 .lock-reset { margin-top: 28px; background: none; border: 0; color: var(--quiet); text-decoration: underline; font-size: 14px; }
 .lock-ver { margin-top: 6px !important; font-size: 11px; color: var(--quiet) !important; }
+.lock[hidden] { display: none; }

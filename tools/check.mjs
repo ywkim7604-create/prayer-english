@@ -56,7 +56,8 @@ await tryPw("0000");
 results.wrongPw = await ev("document.querySelector('#lockMsg').textContent");
 await tryPw(PW);
 await sleep(800);
-results.unlocked = await ev("document.querySelector('#lock').hidden");
+// hidden 속성만이 아니라 실제로 화면에서 사라졌는지 확인
+results.unlocked = await ev("getComputedStyle(document.querySelector('#lock')).display === 'none'");
 results.cards = await ev("document.querySelectorAll('.card').length");
 results.title = await ev("document.title");
 await shot("1-lords-prayer.png");
@@ -121,7 +122,7 @@ results.audioPlays = await ev("new Promise(r => setTimeout(() => r(window.__dbg.
 results.wordUrls = await ev("Object.keys(window.__dbg.pack().wordUrls).length");
 // 저장된 키로 다시 열기 (비밀번호 다시 안 물음)
 await send("Page.reload"); await sleep(2500);
-results.reopenNoLock = await ev("document.querySelector('#lock').hidden && document.querySelectorAll('.card').length");
+results.reopenNoLock = await ev("getComputedStyle(document.querySelector('#lock')).display === 'none' && document.querySelectorAll('.card').length");
 results.sw = await ev("navigator.serviceWorker.getRegistration().then(r => !!r)");
 
 console.log(JSON.stringify(results, null, 2));
