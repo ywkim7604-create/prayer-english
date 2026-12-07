@@ -127,7 +127,22 @@
     }
   });
 
-  // ---- 단어 음성 (기기 내장 음성) -----------------------------------------
+  // ---- 단어 음성: 미리 만든 Ava 파일, 없으면 기기 내장 음성 ------------------
+  const wordAudio = new Audio();
+  wordAudio.preload = "auto";
+  wordAudio.preservesPitch = true;
+  wordAudio.webkitPreservesPitch = true;
+
+  function playWord(word) {
+    const key = word.replace(/[^A-Za-z]/g, "").toLowerCase();
+    window.speechSynthesis && speechSynthesis.cancel();
+    wordAudio.onerror = () => speakWord(word);
+    wordAudio.src = `audio/words/${key}.m4a`;
+    wordAudio.playbackRate = state.speed;
+    wordAudio.addEventListener("loadedmetadata", () => { wordAudio.playbackRate = state.speed; }, { once: true });
+    wordAudio.play().catch(() => speakWord(word));
+  }
+
   let enVoice = null;
   function pickVoice() {
     const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
@@ -169,7 +184,7 @@
       w.classList.add("pressed");
       stop();
       const word = w.dataset.word;
-      speakWord(word);
+      playWord(word);
       const meaning = dict[word.toLowerCase()];
       toast(meaning ? `${word} — ${meaning}` : word);
     }, LONG_PRESS_MS);
