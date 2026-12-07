@@ -110,7 +110,7 @@
   function render() {
     const p = prayer();
     linesEl.innerHTML = p.lines.map((l, i) => `${l.head ? `
-      <h3 class="sec-head"><span>${esc(l.head.ko)}</span><span lang="en">${esc(l.head.en)}</span></h3>` : ""}
+      <h3 class="sec-head">${l.head.ko ? `<span>${esc(l.head.ko)}</span>` : ""}${l.head.en ? `<span lang="en">${esc(l.head.en)}</span>` : ""}</h3>` : ""}
       <article class="card" data-i="${i}">
         <span class="no">${l.no ?? i + 1}</span>
         <div class="ko">${esc(l.ko)}</div>
@@ -340,12 +340,19 @@
     }
   }
 
-  let warmed = false;
+  // 미리 받아 두기 (오프라인용, 서비스워커가 저장): 기도문·암송 전체 + 지금 본 장의 다음 장.
+  // 성경 전체를 한꺼번에 받지 않아 휴대폰 데이터를 아낀다. 한 번 연 장은 계속 저장돼 있다.
+  const warmedFiles = new Set();
   async function warmOthers() {
-    if (warmed) return;
-    warmed = true;
-    for (const x of sections) {
-      try { await fetch("enc/" + x.file); } catch { /* 오프라인이면 다음에 */ }
+    const cur = current();
+    const group = sections.filter((x) => x.group.id === cur.group.id);
+    const next = group[group.indexOf(cur) + 1];
+    const list = sections.filter((x) => x.group.id === "prayers");
+    if (next) list.push(next);
+    for (const x of list) {
+      if (warmedFiles.has(x.file)) continue;
+      warmedFiles.add(x.file);
+      try { await fetch("enc/" + x.file); } catch { warmedFiles.delete(x.file); }
     }
   }
 
