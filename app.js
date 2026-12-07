@@ -17,7 +17,7 @@
   // ---- 상태 ---------------------------------------------------------------
   const saved = JSON.parse(localStorage.getItem("prayer-app") || "{}");
   const state = {
-    prayer: saved.prayer || "lp",
+    prayer: window.PRAYERS.some((p) => p.id === saved.prayer) ? saved.prayer : "lp",
     show: Object.assign({ ko: true, en: true, pron: true }, saved.show),
     speed: SPEEDS.includes(saved.speed) ? saved.speed : 0.8,
     repeat: REPEATS.includes(saved.repeat) ? saved.repeat : 1,
@@ -44,13 +44,16 @@
     const p = prayer();
     linesEl.innerHTML = p.lines.map((l, i) => `
       <article class="card" data-i="${i}">
-        <span class="no">${i + 1}</span>
+        <span class="no">${l.no ?? i + 1}</span>
         <div class="ko">${esc(l.ko)}</div>
         <div class="en" lang="en">${wrapWords(l.en)}</div>
         <div class="pron">${esc(l.pron)}</div>
-      </article>`).join("");
-    document.querySelectorAll(".tabs button").forEach((b) =>
-      b.setAttribute("aria-selected", String(b.dataset.prayer === state.prayer)));
+      </article>`).join("") + (p.source ? `<p class="source">${esc(p.source)}</p>` : "");
+    document.querySelectorAll(".tabs button").forEach((b) => {
+      const on = b.dataset.prayer === state.prayer;
+      b.setAttribute("aria-selected", String(on));
+      if (on) b.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
     document.title = `${p.title.ko} · 기도문 영어`;
   }
 

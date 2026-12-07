@@ -1,4 +1,6 @@
-// 본문 데이터: 한글(개역 전통본) · 영어(ELLC 1988 현대본) · 한글 발음 표기
+// 본문 데이터: 기도문 = 한글(개역 전통본) · 영어(ELLC 1988 현대본)
+//            성경   = 한글(개역개정) · 영어(ESV) — 각 항목의 source 참고
+// 줄마다 한글 발음 표기, no(절 번호, 없으면 순서) 포함
 // audio 파일은 tools/make-audio.sh 로 이 데이터에서 만든다.
 window.PRAYERS = [
   {
@@ -55,6 +57,59 @@ window.PRAYERS = [
       { ko: "영원히 사는 것을 믿사옵나이다", en: "and the life everlasting.", pron: "앤드 더 라이프 에버래스팅",
         words: { everlasting: "영원한" } },
       { ko: "아멘", en: "Amen.", pron: "아멘 (미국식 에이멘)", words: {} },
+    ],
+  },
+  {
+    id: "ps23",
+    title: { ko: "시편 23편", en: "Psalm 23" },
+    source: "한글: 개역개정 · English: ESV®",
+    lines: [
+      { no: "", ko: "다윗의 시", en: "A Psalm of David.", pron: "어 쌈 오브 데이비드",
+        words: { psalm: "시편, 찬송 시" } },
+      { no: 1, ko: "여호와는 나의 목자시니 내게 부족함이 없으리로다", en: "The LORD is my shepherd; I shall not want.", pron: "더 로드 이즈 마이 셰퍼드, 아이 섈 낫 원트",
+        words: { lord: "여호와, 주님", shepherd: "목자", shall: "~할 것이다", want: "부족하다 (옛 뜻)" } },
+      { no: 2, ko: "그가 나를 푸른 풀밭에 누이시며 쉴 만한 물 가로 인도하시는도다", en: "He makes me lie down in green pastures. He leads me beside still waters.", pron: "히 메익스 미 라이 다운 인 그린 패스처스. 히 리즈 미 비사이드 스틸 워터스",
+        words: { lie: "눕다", pastures: "풀밭, 목초지", leads: "인도하다", beside: "~ 곁으로", still: "잔잔한" } },
+      { no: 3, ko: "내 영혼을 소생시키시고 자기 이름을 위하여 의의 길로 인도하시는도다", en: "He restores my soul. He leads me in paths of righteousness for his name's sake.", pron: "히 리스토어즈 마이 쏘울. 히 리즈 미 인 패스 오브 라이처스니스 포 히즈 네임즈 세익",
+        words: { restores: "회복시키다, 소생시키다", soul: "영혼", paths: "길들", righteousness: "의, 올바름", sake: "~을 위함" } },
+      { no: 4, ko: "내가 사망의 음침한 골짜기로 다닐지라도 해를 두려워하지 않을 것은 주께서 나와 함께 하심이라 주의 지팡이와 막대기가 나를 안위하시나이다", en: "Even though I walk through the valley of the shadow of death, I will fear no evil, for you are with me; your rod and your staff, they comfort me.", pron: "이븐 도우 아이 워크 쓰루 더 밸리 오브 더 섀도우 오브 데쓰, 아이 윌 피어 노 이블, 포 유 아 위드 미, 유어 라드 앤드 유어 스태프, 데이 컴퍼트 미",
+        words: { though: "비록 ~일지라도", valley: "골짜기", shadow: "그림자", death: "죽음, 사망", fear: "두려워하다", rod: "막대기", staff: "지팡이", comfort: "위로하다, 안위하다" } },
+      { no: 5, ko: "주께서 내 원수의 목전에서 내게 상을 차려 주시고 기름을 내 머리에 부으셨으니 내 잔이 넘치나이다", en: "You prepare a table before me in the presence of my enemies; you anoint my head with oil; my cup overflows.", pron: "유 프리페어 어 테이블 비포 미 인 더 프레즌스 오브 마이 에너미즈, 유 어노인트 마이 헤드 위드 오일, 마이 컵 오버플로우즈",
+        words: { prepare: "준비하다, 차리다", presence: "앞, 목전", enemies: "원수들", anoint: "기름을 붓다", oil: "기름", cup: "잔", overflows: "넘치다" } },
+      { no: 6, ko: "내 평생에 선하심과 인자하심이 반드시 나를 따르리니 내가 여호와의 집에 영원히 살리로다", en: "Surely goodness and mercy shall follow me all the days of my life, and I shall dwell in the house of the LORD forever.", pron: "슈얼리 굿니스 앤드 머씨 섈 팔로우 미 올 더 데이즈 오브 마이 라이프, 앤드 아이 섈 드웰 인 더 하우스 오브 더 로드 포에버",
+        words: { surely: "반드시", goodness: "선하심", mercy: "인자하심, 자비", follow: "따르다", dwell: "살다, 거하다", forever: "영원히" } },
+    ],
+  },
+  {
+    id: "th5",
+    title: { ko: "살전 5:16-18", en: "1 Thessalonians 5:16-18" },
+    source: "데살로니가전서 5장 16-18절 · 한글: 개역개정 · English: ESV®",
+    lines: [
+      { no: 16, ko: "항상 기뻐하라", en: "Rejoice always,", pron: "리조이스 올웨이즈",
+        words: { rejoice: "기뻐하다", always: "항상" } },
+      { no: 17, ko: "쉬지 말고 기도하라", en: "pray without ceasing,", pron: "프레이 위다웃 씨싱",
+        words: { pray: "기도하다", without: "~ 없이", ceasing: "멈춤, 쉼" } },
+      { no: 18, ko: "범사에 감사하라 이것이 그리스도 예수 안에서 너희를 향하신 하나님의 뜻이니라", en: "give thanks in all circumstances; for this is the will of God in Christ Jesus for you.", pron: "기브 땡스 인 올 써컴스탠시즈, 포 디스 이즈 더 윌 오브 갓 인 크라이스트 지저스 포 유",
+        words: { thanks: "감사", circumstances: "상황, 형편 (= 범사)", will: "뜻" } },
+    ],
+  },
+  {
+    id: "ps1",
+    title: { ko: "시편 1편", en: "Psalm 1" },
+    source: "한글: 개역개정 · English: ESV®",
+    lines: [
+      { no: 1, ko: "복 있는 사람은 악인들의 꾀를 따르지 아니하며 죄인들의 길에 서지 아니하며 오만한 자들의 자리에 앉지 아니하고", en: "Blessed is the man who walks not in the counsel of the wicked, nor stands in the way of sinners, nor sits in the seat of scoffers;", pron: "블레시드 이즈 더 맨 후 웍스 낫 인 더 카운슬 오브 더 위키드, 노어 스탠즈 인 더 웨이 오브 씨너스, 노어 씻츠 인 더 씻 오브 스코퍼스",
+        words: { blessed: "복 있는", counsel: "꾀, 조언", wicked: "악인들", nor: "~도 아니다", sinners: "죄인들", seat: "자리", scoffers: "오만한 자들, 조롱하는 자들" } },
+      { no: 2, ko: "오직 여호와의 율법을 즐거워하여 그의 율법을 주야로 묵상하는도다", en: "but his delight is in the law of the LORD, and on his law he meditates day and night.", pron: "벗 히즈 딜라잇 이즈 인 더 로 오브 더 로드, 앤드 온 히즈 로 히 메디테잇츠 데이 앤드 나잇",
+        words: { delight: "즐거움", law: "율법", meditates: "묵상하다" } },
+      { no: 3, ko: "그는 시냇가에 심은 나무가 철을 따라 열매를 맺으며 그 잎사귀가 마르지 아니함 같으니 하는 모든 일이 다 형통하리로다", en: "He is like a tree planted by streams of water that yields its fruit in its season, and its leaf does not wither. In all that he does, he prospers.", pron: "히 이즈 라익 어 트리 플랜티드 바이 스트림즈 오브 워터 댓 일즈 잇츠 프룻 인 잇츠 씨즌, 앤드 잇츠 리프 더즈 낫 위더. 인 올 댓 히 더즈, 히 프라스퍼즈",
+        words: { planted: "심긴", streams: "시내, 시냇물", yields: "(열매를) 맺다", fruit: "열매", season: "철, 때", leaf: "잎사귀", wither: "시들다, 마르다", prospers: "형통하다, 번성하다" } },
+      { no: 4, ko: "악인들은 그렇지 아니함이여 오직 바람에 나는 겨와 같도다", en: "The wicked are not so, but are like chaff that the wind drives away.", pron: "더 위키드 아 낫 쏘, 벗 아 라익 채프 댓 더 윈드 드라이브즈 어웨이",
+        words: { chaff: "겨, 쭉정이", wind: "바람", drives: "몰아내다" } },
+      { no: 5, ko: "그러므로 악인들은 심판을 견디지 못하며 죄인들이 의인들의 모임에 들지 못하리로다", en: "Therefore the wicked will not stand in the judgment, nor sinners in the congregation of the righteous;", pron: "데어포어 더 위키드 윌 낫 스탠드 인 더 저지먼트, 노어 씨너스 인 더 캉그리게이션 오브 더 라이처스",
+        words: { therefore: "그러므로", judgment: "심판", congregation: "모임, 회중", righteous: "의인들" } },
+      { no: 6, ko: "무릇 의인들의 길은 여호와께서 인정하시나 악인들의 길은 망하리로다", en: "for the LORD knows the way of the righteous, but the way of the wicked will perish.", pron: "포 더 로드 노우즈 더 웨이 오브 더 라이처스, 벗 더 웨이 오브 더 위키드 윌 페리시",
+        words: { knows: "알다, 인정하다", perish: "망하다, 멸망하다" } },
     ],
   },
 ];

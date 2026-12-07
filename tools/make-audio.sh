@@ -20,7 +20,7 @@ node -e '
   global.window = {};
   require("./prayers.js");
   for (const p of window.PRAYERS)
-    p.lines.forEach((l, i) => console.log(`${p.id}-${String(i + 1).padStart(2, "0")}\t${l.en}`));
+    p.lines.forEach((l, i) => console.log(`${p.id}-${String(i + 1).padStart(2, "0")}\t${l.en.replace(/\bLORD\b/g, "Lord")}`));
 ' | while IFS=$'\t' read -r name text; do
   speak "$text" "audio/$name.m4a"
 done

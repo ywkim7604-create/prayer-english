@@ -82,6 +82,14 @@ await sleep(300);
 results.creedCards = await ev("document.querySelectorAll('.card').length");
 results.firstCreed = await ev("document.querySelector('.card .en').textContent");
 
+// 성경 탭
+for (const id of ["ps23", "th5", "ps1"]) {
+  await ev(`document.querySelector('[data-prayer="${id}"]').click()`);
+  await sleep(300);
+  results[id] = await ev("document.querySelectorAll('.card').length + ' / ' + document.querySelector('.card .no').textContent + ' / ' + (document.querySelector('.source')?.textContent || '')");
+  await shot(`3-${id}.png`);
+}
+
 // 전체 재생: 1.0배·1회로 맞추고 몇 구절 넘어가는지
 await ev("localStorage.setItem('prayer-app', JSON.stringify({prayer:'lp',show:{ko:true,en:true,pron:true},speed:1,repeat:1}))");
 await send("Page.reload"); await sleep(1500);
@@ -94,7 +102,7 @@ await shot("2-playing.png");
 // 단어 뜻 사전 확인
 results.toastProbe = await ev("(() => { const w = document.querySelector('.w[data-word=\"hallowed\"]'); return !!w; })()");
 
-// 오디오 파일 23개가 모두 열리는지
+// 구절 오디오 파일이 모두 열리는지
 results.audioOk = await ev(`(async () => {
   let ok = 0;
   for (const p of window.PRAYERS) for (let i = 0; i < p.lines.length; i++) {
