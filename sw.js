@@ -1,4 +1,4 @@
-const CACHE = "prayer-app-202612071044";
+const CACHE = "prayer-app-202612071050";
 const ASSETS = [
   "./", "index.html", "style.css", "app.js", "prayers.js", "manifest.webmanifest",
   "icon-180.png", "icon-192.png", "icon-512.png",
@@ -130,5 +130,22 @@ self.addEventListener("activate", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));
+  const url = new URL(e.request.url);
+  // 음성 파일: 캐시 우선 (바뀌지 않음, 오프라인용)
+  if (url.pathname.endsWith(".m4a")) {
+    e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));
+    return;
+  }
+  // 화면 파일(html/js/css 등): 인터넷 되면 항상 최신, 안 되면 저장본
+  e.respondWith(
+    fetch(e.request, { cache: "no-cache" })
+      .then((res) => {
+        if (res.ok && url.origin === location.origin) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }))
+  );
 });
