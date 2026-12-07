@@ -104,6 +104,18 @@ for (const id of ["ps23", "th5", "ps1"]) {
   await shot(`3-${id}.png`);
 }
 
+// 에베소서: 책 줄 → 1장, 소제목, 절 번호, 구절 재생
+await ev("document.querySelector('[data-group=\"eph\"]').click()");
+await sleep(1500);
+results.eph = await ev("[document.querySelectorAll('.card').length, document.querySelectorAll('.sec-head').length, document.querySelector('.tabs [aria-selected=\"true\"]')?.textContent, document.querySelector('.card[data-i=\"22\"] .no')?.textContent].join(' / ')");
+await shot("4-eph1.png");
+await ev("document.querySelector('.card[data-i=\"2\"]').click()");
+await sleep(1500);
+results.ephPlays = await ev("window.__dbg.audio.currentTime > 0.3");
+await ev("document.querySelector('[data-group=\"prayers\"]').click()");
+await sleep(1000);
+results.backToPrayers = await ev("document.querySelector('.tabs [aria-selected=\"true\"]')?.textContent");
+
 // 전체 재생: 1.0배·1회로 맞추고 몇 구절 넘어가는지
 await ev("localStorage.setItem('prayer-app', JSON.stringify({prayer:'lp',show:{ko:true,en:true,pron:true},speed:1,repeat:1}))");
 await send("Page.reload"); await sleep(2500);

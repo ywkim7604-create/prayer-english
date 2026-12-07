@@ -18,9 +18,8 @@ speak() { # speak <text> <out.m4a>
 
 # 구절
 node -e '
-  global.window = {};
-  require("./sections.js");
-  for (const p of window.PRAYERS)
+  const sections = require("../tools/sections.cjs")();
+  for (const p of sections)
     p.lines.forEach((l, i) => console.log(`${p.id}-${String(i + 1).padStart(2, "0")}\t${l.en.replace(/\bLORD\b/g, "Lord")}`));
 ' | while IFS=$'\t' read -r name text; do
   [[ -f "audio/$name.m4a" ]] || speak "$text" "audio/$name.m4a"
@@ -29,10 +28,9 @@ echo "구절 음성: $(ls audio/*.m4a | wc -l | tr -d ' ')개"
 
 # 단어 (app.js 의 wordKey 와 같은 규칙: 영문자만 남기고 소문자)
 node -e '
-  global.window = {};
-  require("./sections.js");
+  const sections = require("../tools/sections.cjs")();
   const set = new Set();
-  for (const p of window.PRAYERS) for (const l of p.lines)
+  for (const p of sections) for (const l of p.lines)
     for (const tok of l.en.split(/\s+/)) {
       const k = tok.replace(/[^A-Za-z]/g, "").toLowerCase();
       if (k) set.add(k);

@@ -118,3 +118,17 @@ body.locked .top, body.locked main, body.locked .hint, body.locked .player { vis
 .lock-reset { margin-top: 28px; background: none; border: 0; color: var(--quiet); text-decoration: underline; font-size: 14px; }
 .lock-ver { margin-top: 6px !important; font-size: 11px; color: var(--quiet) !important; }
 .lock[hidden] { display: none; }
+
+/* 책 줄 (기도문·암송 / 에베소서 …) */
+.groups { display: flex; gap: 6px; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
+.groups::-webkit-scrollbar { display: none; }
+.groups[hidden] { display: none; }
+.groups button {
+  flex: 0 0 auto; padding: 6px 14px; border-radius: 999px; font-size: 15px; font-weight: 600;
+  background: transparent; border: 0; color: var(--quiet);
+}
+.groups button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+/* 성경 소제목 */
+.sec-head { margin: 22px 4px 8px; font-size: calc(15px * var(--fs)); font-weight: 700; color: var(--accent); }
+.sec-head:first-child { margin-top: 4px; }
+.sec-head span[lang="en"] { display: block; font-size: 0.85em; font-weight: 600; color: var(--quiet); }

@@ -14,6 +14,7 @@
   const repeatBtn = $("#repeat");
   const toastEl = $("#toast");
   const tabsEl = $(".tabs");
+  const groupsEl = $(".groups");
 
   // ---- 상태 ---------------------------------------------------------------
   const saved = JSON.parse(localStorage.getItem("prayer-app") || "{}");
@@ -23,6 +24,7 @@
     speed: SPEEDS.includes(saved.speed) ? saved.speed : 0.8,
     repeat: REPEATS.includes(saved.repeat) ? saved.repeat : 1,
     size: SIZES.includes(saved.size) ? saved.size : 1,
+    lastIn: saved.lastIn || {}, // 책마다 마지막으로 본 장
   };
   const save = () => localStorage.setItem("prayer-app", JSON.stringify(state));
 
@@ -107,18 +109,15 @@
 
   function render() {
     const p = prayer();
-    linesEl.innerHTML = p.lines.map((l, i) => `
+    linesEl.innerHTML = p.lines.map((l, i) => `${l.head ? `
+      <h3 class="sec-head"><span>${esc(l.head.ko)}</span><span lang="en">${esc(l.head.en)}</span></h3>` : ""}
       <article class="card" data-i="${i}">
         <span class="no">${l.no ?? i + 1}</span>
         <div class="ko">${esc(l.ko)}</div>
         <div class="en" lang="en">${wrapWords(l.en)}</div>
         <div class="pron">${esc(l.pron)}</div>
       </article>`).join("") + (p.source ? `<p class="source">${esc(p.source)}</p>` : "");
-    tabsEl.querySelectorAll("button").forEach((b) => {
-      const on = b.dataset.prayer === state.prayer;
-      b.setAttribute("aria-selected", String(on));
-      if (on) b.scrollIntoView({ block: "nearest", inline: "nearest" });
-    });
+    markTabs();
     document.title = `${p.title.ko} · 기도문 영어`;
   }
 
@@ -321,8 +320,10 @@
   async function selectSection(id) {
     stop();
     const entry = sections.find((x) => x.id === id) || sections[0];
-    state.prayer = entry.id; save();
-    tabsEl.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.prayer === entry.id)));
+    state.prayer = entry.id;
+    state.lastIn[entry.group.id] = entry.id;
+    save();
+    renderTabs();
     const token = ++loadToken;
     linesEl.innerHTML = '<p class="loading">불러오는 중…</p>';
     try {
@@ -348,10 +349,34 @@
     }
   }
 
+  // 위 줄: 책(기도문·암송 / 에베소서 …), 아래 줄: 그 책의 장(또는 기도문)
+  const current = () => sections.find((x) => x.id === state.prayer) || sections[0];
   function renderTabs() {
-    tabsEl.innerHTML = sections.map((x) =>
-      `<button role="tab" data-prayer="${esc(x.id)}" aria-selected="false">${esc(x.title.ko)}</button>`).join("");
+    const cur = current();
+    const groups = [];
+    for (const x of sections) if (!groups.some((g) => g.id === x.group.id)) groups.push(x.group);
+    groupsEl.innerHTML = groups.map((g) =>
+      `<button data-group="${esc(g.id)}" aria-pressed="${g.id === cur.group.id}">${esc(g.ko)}</button>`).join("");
+    groupsEl.hidden = groups.length < 2;
+    tabsEl.innerHTML = sections.filter((x) => x.group.id === cur.group.id).map((x) =>
+      `<button role="tab" data-prayer="${esc(x.id)}" aria-selected="false">${esc(x.short || x.title.ko)}</button>`).join("");
+    markTabs();
   }
+  function markTabs() {
+    tabsEl.querySelectorAll("button").forEach((b) => {
+      const on = b.dataset.prayer === state.prayer;
+      b.setAttribute("aria-selected", String(on));
+      if (on) b.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+  }
+  groupsEl.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-group]");
+    if (!b || b.dataset.group === current().group.id) return;
+    const g = b.dataset.group;
+    const last = state.lastIn[g];
+    const first = sections.find((x) => x.group.id === g);
+    selectSection(sections.some((x) => x.id === last && x.group.id === g) ? last : first.id);
+  });
 
   document.querySelector(".toggles").addEventListener("click", (e) => {
     const sz = e.target.closest("button[data-size]");
@@ -380,8 +405,7 @@
   async function enter() {
     lockEl.hidden = true;
     document.body.classList.remove("locked");
-    renderTabs();
-    await selectSection(state.prayer);
+    await selectSection(current().id);
   }
 
   function lockError(err) {

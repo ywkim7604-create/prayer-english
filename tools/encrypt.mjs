@@ -56,9 +56,7 @@ function pack(header, blobs) {
 
 const wordKey = (tok) => tok.replace(/[^A-Za-z]/g, "").toLowerCase();
 
-globalThis.window = {};
-createRequire(import.meta.url)(C("sections.js"));
-const SECTIONS = globalThis.window.PRAYERS;
+const SECTIONS = createRequire(import.meta.url)("./sections.cjs")();
 
 const index = { v: 1, sections: [] };
 const keep = new Set(["key.json", "index.bin"]);
@@ -86,7 +84,7 @@ for (const s of SECTIONS) {
   writeFileSync(E(file), out);
   keep.add(file);
   total += out.length;
-  index.sections.push({ id: s.id, title: s.title, group: s.group || null, file });
+  index.sections.push({ id: s.id, title: s.title, group: s.group, short: s.short, file });
 }
 const idx = await seal(new TextEncoder().encode(JSON.stringify(index)));
 writeFileSync(E("index.bin"), idx.out);
