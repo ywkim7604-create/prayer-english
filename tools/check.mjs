@@ -50,7 +50,7 @@ results.lockShown = await ev("!document.querySelector('#lock').hidden");
 await shot("0-lock.png");
 const tryPw = async (pw) => {
   await ev(`document.querySelector('#pw').value = ${JSON.stringify(pw)}; document.querySelector('#lockForm').requestSubmit()`);
-  for (let i = 0; i < 40; i++) { await sleep(250); if (!(await ev("document.querySelector('#lockMsg').textContent")).includes("여는 중")) break; }
+  for (let i = 0; i < 40; i++) { await sleep(250); if (await ev("document.querySelector('#lock').hidden || !document.querySelector('#lockMsg').textContent.includes('여는 중')")) break; }
 };
 await tryPw("0000");
 results.wrongPw = await ev("document.querySelector('#lockMsg').textContent");

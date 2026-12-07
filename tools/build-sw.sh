@@ -3,8 +3,11 @@
 # 캐시 이름에 날짜·시각을 붙여 폰이 새 버전을 받게 한다.
 set -euo pipefail
 cd "${0:A:h}/.."
+VER=$(date +%Y%m%d%H%M)
+# 잠금 화면에 버전 표시 (폰이 새 코드를 받았는지 확인용)
+sed -i '' -E "s|<p class=\"lock-ver\">버전 [^<]*</p>|<p class=\"lock-ver\">버전 $VER</p>|" index.html
 {
-  printf 'const CACHE = "prayer-app-%s";\n' "$(date +%Y%m%d%H%M)"
+  printf 'const CACHE = "prayer-app-%s";\n' "$VER"
   printf 'const ASSETS = [\n  "./", "index.html", "style.css", "app.js", "manifest.webmanifest",\n  "icon-180.png", "icon-192.png", "icon-512.png",\n'
   printf '  "enc/key.json", "enc/index.bin",\n'
   # 본문 묶음(enc/p-*.bin)은 설치 때 받지 않고, 열 때·앱이 쉴 때 받아서 저장한다

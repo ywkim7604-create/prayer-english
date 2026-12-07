@@ -40,25 +40,41 @@
     new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error(step), { name: "Timeout", step })), ms)),
   ]);
 
+  // 잠금 화면에 지금 단계와 경과 시간을 보여 준다 (멈추면 어디서 멈췄는지 보이게)
+  let stepName = "", stepT0 = 0, stepTimer = null;
+  const setStep = (name) => {
+    stepName = name; stepT0 = Date.now();
+    const show = () => { lockMsg.textContent = `여는 중… ${stepName} (${Math.round((Date.now() - stepT0) / 1000)}초)`; };
+    clearInterval(stepTimer); show(); stepTimer = setInterval(show, 1000);
+  };
+  const endStep = () => clearInterval(stepTimer);
+  const step = (name, fn, ms) => { setStep(name); return withTimeout(fn(), ms, name); };
+
+  async function fetchBytes(path) {
+    const res = await fetch(path, { cache: "no-cache" });
+    if (!res.ok) throw new TypeError(path + " " + res.status);
+    return new Uint8Array(await res.arrayBuffer());
+  }
+
   async function keyFromPassword(pw) {
-    const res = await withTimeout(fetch("enc/key.json", { cache: "no-cache" }), 15000, "열쇠 정보 받기");
-    if (!res.ok) throw new TypeError("key.json " + res.status);
-    const info = await res.json();
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
-    return new Uint8Array(await withTimeout(crypto.subtle.deriveBits(
-      { name: "PBKDF2", hash: "SHA-256", salt: fromB64(info.salt), iterations: info.iter }, base, 256), 20000, "비밀번호 계산"));
+    const info = await step("1/4 열쇠 정보 받기", async () =>
+      JSON.parse(new TextDecoder().decode(await fetchBytes("enc/key.json"))), 15000);
+    const base = await step("2/4 비밀번호 준비", () =>
+      crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]), 10000);
+    return new Uint8Array(await step("3/4 비밀번호 계산", () => crypto.subtle.deriveBits(
+      { name: "PBKDF2", hash: "SHA-256", salt: fromB64(info.salt), iterations: info.iter }, base, 256), 20000));
   }
   const useKey = async (raw) => { aesKey = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]); };
 
   async function openFile(file, ms = 30000) {
-    const res = await withTimeout(fetch("enc/" + file), ms, "파일 받기");
-    if (!res.ok) throw new TypeError("not found: " + file);
-    const buf = new Uint8Array(await res.arrayBuffer());
-    return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.subarray(0, 12) }, aesKey, buf.subarray(12)));
+    const buf = await withTimeout(fetchBytes("enc/" + file), ms, "파일 받기");
+    return new Uint8Array(await withTimeout(
+      crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.subarray(0, 12) }, aesKey, buf.subarray(12)), 15000, "파일 풀기"));
   }
 
   async function loadIndex() {
     sections = JSON.parse(new TextDecoder().decode(await openFile("index.bin", 15000))).sections;
+    endStep();
   }
 
   async function loadPack(entry) {
@@ -375,6 +391,17 @@
     return `인터넷 연결을 확인해 주세요 (${(err && (err.name + " " + err.message)) || "?"})`.slice(0, 120);
   }
 
+  // 초기화: 저장된 예전 화면·키·캐시를 모두 지우고 새로 받는다
+  $("#reset").addEventListener("click", async () => {
+    lockMsg.textContent = "초기화 중…";
+    try {
+      localStorage.removeItem(KEY_STORE);
+      if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+      if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+    } catch { /* 계속 */ }
+    location.replace(location.pathname + "?v=" + Date.now());
+  });
+
   function showLock(msg = "") {
     lockEl.hidden = false;
     document.body.classList.add("locked");
@@ -387,13 +414,14 @@
     e.preventDefault();
     const pw = pwEl.value.trim();
     if (!pw) return;
-    lockMsg.textContent = "여는 중…";
     let raw;
     try {
       raw = await keyFromPassword(pw);
       await useKey(raw);
+      setStep("4/4 목록 열기");
       await loadIndex();
     } catch (err) {
+      endStep();
       showLock(lockError(err));
       pwEl.value = pw;
       return;
