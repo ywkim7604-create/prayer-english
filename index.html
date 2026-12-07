@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f3ee">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="기도문 영어">
+  <title>기도문 영어</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-prayer="lp" aria-selected="true">주기도문</button>
+      <button role="tab" data-prayer="ac" aria-selected="false">사도신경</button>
+    </nav>
+    <div class="toggles" aria-label="보이는 줄">
+      <button class="chip" data-show="ko" aria-pressed="true">한글</button>
+      <button class="chip" data-show="en" aria-pressed="true">영어</button>
+      <button class="chip" data-show="pron" aria-pressed="true">발음</button>
+    </div>
+  </header>
+
+  <main id="lines" aria-live="polite"></main>
+  <p class="hint">구절을 누르면 영어로 읽어 줘요. 단어를 길게 누르면 그 단어만 읽고 뜻을 보여 줘요.</p>
+
+  <footer class="player">
+    <button id="speed" class="chip" aria-label="재생 속도">0.8x</button>
+    <button id="play" class="play" aria-label="전체 재생"><span class="icon"></span></button>
+    <button id="repeat" class="chip" aria-label="구절 반복">반복 1회</button>
+  </footer>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="prayers.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

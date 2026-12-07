@@ -1,0 +1,99 @@
+// Headless Chrome 를 DevTools 프로토콜로 직접 움직여 앱을 점검한다 (추가 패키지 없음).
+// 사용법: node tools/check.mjs http://127.0.0.1:8770/ out-dir
+import { spawn } from "node:child_process";
+import { writeFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const url = process.argv[2] || "http://127.0.0.1:8770/";
+const out = process.argv[3] || "/tmp";
+const CH = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const port = 9333;
+const chrome = spawn(CH, [
+  "--headless=new", `--remote-debugging-port=${port}`, "--no-first-run",
+  "--autoplay-policy=no-user-gesture-required", "--mute-audio",
+  `--user-data-dir=${mkdtempSync(join(tmpdir(), "chk-"))}`, "about:blank",
+], { stdio: "ignore" });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let target;
+for (let i = 0; i < 50 && !target; i++) {
+  await sleep(200);
+  try { target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page"); } catch {}
+}
+const ws = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((r) => ws.addEventListener("open", r));
+let id = 0; const pending = new Map(); const logs = [];
+ws.addEventListener("message", (m) => {
+  const d = JSON.parse(m.data);
+  if (d.id && pending.has(d.id)) { pending.get(d.id)(d); pending.delete(d.id); }
+  if (d.method === "Runtime.exceptionThrown") logs.push("EXC " + JSON.stringify(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text));
+  if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") logs.push("ERR " + d.params.args.map((a) => a.value).join(" "));
+});
+const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+const ev = async (expr) => (await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true })).result?.result?.value;
+const shot = async (name) => {
+  const r = await send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(join(out, name), Buffer.from(r.result.data, "base64"));
+};
+
+await send("Runtime.enable"); await send("Page.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+await send("Page.navigate", { url });
+await sleep(1500);
+await ev("localStorage.clear()"); await send("Page.reload"); await sleep(1500);
+
+const results = {};
+results.cards = await ev("document.querySelectorAll('.card').length");
+results.title = await ev("document.title");
+await shot("1-lords-prayer.png");
+
+// 구절 누르기 → 그 구절 재생
+await ev("document.querySelector('.card[data-i=\"1\"]').click()");
+await sleep(600);
+results.tapActive = await ev("document.querySelector('.card.active')?.dataset.i");
+results.audioSrc = await ev("[...document.querySelectorAll('audio')].length + ' ' + (window.__a = null)");
+
+// 줄 끄기
+await ev("document.querySelector('[data-show=\"pron\"]').click()");
+results.pronHidden = await ev("getComputedStyle(document.querySelector('.card .pron')).display");
+
+// 속도·반복
+await ev("document.querySelector('#speed').click()");
+results.speed = await ev("document.querySelector('#speed').textContent");
+await ev("document.querySelector('#repeat').click()");
+results.repeat = await ev("document.querySelector('#repeat').textContent");
+
+// 탭 전환
+await ev("document.querySelector('[data-prayer=\"ac\"]').click()");
+await sleep(300);
+results.creedCards = await ev("document.querySelectorAll('.card').length");
+results.firstCreed = await ev("document.querySelector('.card .en').textContent");
+
+// 전체 재생: 1.0배·1회로 맞추고 몇 구절 넘어가는지
+await ev("localStorage.setItem('prayer-app', JSON.stringify({prayer:'lp',show:{ko:true,en:true,pron:true},speed:1,repeat:1}))");
+await send("Page.reload"); await sleep(1500);
+await ev("document.querySelector('#play').click()");
+await sleep(12000);
+results.afterPlayAllActive = await ev("document.querySelector('.card.active')?.dataset.i");
+results.playOn = await ev("document.querySelector('#play').classList.contains('on')");
+await shot("2-playing.png");
+
+// 단어 뜻 사전 확인
+results.toastProbe = await ev("(() => { const w = document.querySelector('.w[data-word=\"hallowed\"]'); return !!w; })()");
+
+// 오디오 파일 23개가 모두 열리는지
+results.audioOk = await ev(`(async () => {
+  let ok = 0;
+  for (const p of window.PRAYERS) for (let i = 0; i < p.lines.length; i++) {
+    const r = await fetch('audio/' + p.id + '-' + String(i + 1).padStart(2, '0') + '.m4a');
+    if (r.ok) ok++;
+  }
+  return ok;
+})()`);
+results.sw = await ev("navigator.serviceWorker.getRegistration().then(r => !!r)");
+
+console.log(JSON.stringify(results, null, 2));
+console.log(logs.length ? logs.join("\n") : "no console errors");
+ws.close(); chrome.kill();
+process.exit(0);
