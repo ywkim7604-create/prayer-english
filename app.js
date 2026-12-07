@@ -34,23 +34,31 @@
   let sections = [];   // [{ id, title, group, file }]
   let pack = null;     // 지금 보는 본문 { section, lineUrls, wordUrls, dict }
 
+  // 단계마다 시간 제한: 멈춰 있지 않고 어느 단계에서 막혔는지 알려 준다
+  const withTimeout = (promise, ms, step) => Promise.race([
+    promise,
+    new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error(step), { name: "Timeout", step })), ms)),
+  ]);
+
   async function keyFromPassword(pw) {
-    const info = await (await fetch("enc/key.json", { cache: "no-cache" })).json();
+    const res = await withTimeout(fetch("enc/key.json", { cache: "no-cache" }), 15000, "열쇠 정보 받기");
+    if (!res.ok) throw new TypeError("key.json " + res.status);
+    const info = await res.json();
     const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
-    return new Uint8Array(await crypto.subtle.deriveBits(
-      { name: "PBKDF2", hash: "SHA-256", salt: fromB64(info.salt), iterations: info.iter }, base, 256));
+    return new Uint8Array(await withTimeout(crypto.subtle.deriveBits(
+      { name: "PBKDF2", hash: "SHA-256", salt: fromB64(info.salt), iterations: info.iter }, base, 256), 20000, "비밀번호 계산"));
   }
   const useKey = async (raw) => { aesKey = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]); };
 
-  async function openFile(file) {
-    const res = await fetch("enc/" + file);
+  async function openFile(file, ms = 30000) {
+    const res = await withTimeout(fetch("enc/" + file), ms, "파일 받기");
     if (!res.ok) throw new TypeError("not found: " + file);
     const buf = new Uint8Array(await res.arrayBuffer());
     return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.subarray(0, 12) }, aesKey, buf.subarray(12)));
   }
 
   async function loadIndex() {
-    sections = JSON.parse(new TextDecoder().decode(await openFile("index.bin"))).sections;
+    sections = JSON.parse(new TextDecoder().decode(await openFile("index.bin", 15000))).sections;
   }
 
   async function loadPack(entry) {
@@ -308,9 +316,19 @@
       pack = next;
       render();
       window.scrollTo({ top: 0 });
+      warmOthers();
     } catch (err) {
       if (token !== loadToken) return;
       linesEl.innerHTML = '<p class="loading">불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</p>';
+    }
+  }
+
+  let warmed = false;
+  async function warmOthers() {
+    if (warmed) return;
+    warmed = true;
+    for (const x of sections) {
+      try { await fetch("enc/" + x.file); } catch { /* 오프라인이면 다음에 */ }
     }
   }
 
@@ -350,6 +368,13 @@
     await selectSection(state.prayer);
   }
 
+  function lockError(err) {
+    if (err && err.name === "OperationError") return "비밀번호가 달라요";
+    if (err && err.name === "Timeout") return `시간이 너무 걸려요 (${err.step}). 다시 눌러 주세요`;
+    if (!window.crypto || !crypto.subtle) return "이 브라우저에서는 열 수 없어요. Safari 로 열어 주세요";
+    return `인터넷 연결을 확인해 주세요 (${(err && (err.name + " " + err.message)) || "?"})`.slice(0, 120);
+  }
+
   function showLock(msg = "") {
     lockEl.hidden = false;
     document.body.classList.add("locked");
@@ -369,7 +394,8 @@
       await useKey(raw);
       await loadIndex();
     } catch (err) {
-      showLock(err && err.name === "OperationError" ? "비밀번호가 달라요" : "인터넷 연결을 확인해 주세요");
+      showLock(lockError(err));
+      pwEl.value = pw;
       return;
     }
     localStorage.setItem(KEY_STORE, toB64(raw)); // 이 기기는 다음부터 묻지 않음
@@ -384,7 +410,7 @@
       await loadIndex();
     } catch (err) {
       if (err && err.name === "OperationError") { localStorage.removeItem(KEY_STORE); showLock("비밀번호를 다시 입력해 주세요"); }
-      else showLock("인터넷 연결을 확인해 주세요");
+      else showLock(lockError(err));
       return;
     }
     await enter();
@@ -397,12 +423,7 @@
   applyControls();
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    // 새 버전이 설치되면 한 번 자동 새로고침
-    const hadController = !!navigator.serviceWorker.controller;
-    let reloaded = false;
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadController && !reloaded) { reloaded = true; location.reload(); }
-    });
+    // 화면 파일은 서비스워커가 네트워크 우선으로 주므로 따로 새로고침하지 않는다
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
   }
 })();

@@ -6,15 +6,17 @@ cd "${0:A:h}/.."
 {
   printf 'const CACHE = "prayer-app-%s";\n' "$(date +%Y%m%d%H%M)"
   printf 'const ASSETS = [\n  "./", "index.html", "style.css", "app.js", "manifest.webmanifest",\n  "icon-180.png", "icon-192.png", "icon-512.png",\n'
-  for f in enc/key.json enc/index.bin enc/p-*.bin; do printf '  "%s",\n' "$f"; done
+  printf '  "enc/key.json", "enc/index.bin",\n'
+  # 본문 묶음(enc/p-*.bin)은 설치 때 받지 않고, 열 때·앱이 쉴 때 받아서 저장한다
   cat <<'EOF'
 ];
+const PACKS = "prayer-packs"; // 본문 묶음: 이름이 내용 해시라 버전이 바뀌어도 그대로 둔다
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((keys) =>
-    Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+    Promise.all(keys.filter((k) => k !== CACHE && k !== PACKS).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
@@ -23,7 +25,7 @@ self.addEventListener("fetch", (e) => {
   if (/\/enc\/p-[0-9a-f]+\.bin$/.test(url.pathname)) {
     e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit ||
       fetch(e.request).then((res) => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+        if (res.ok) { const copy = res.clone(); caches.open(PACKS).then((c) => c.put(e.request, copy)); }
         return res;
       })));
     return;
@@ -43,4 +45,4 @@ self.addEventListener("fetch", (e) => {
 });
 EOF
 } > sw.js
-echo "sw.js: 본문 묶음 $(grep -c 'enc/p-' sw.js)개 캐시"
+echo "sw.js 갱신"
