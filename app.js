@@ -3,6 +3,7 @@
 
   const SPEEDS = [0.6, 0.8, 1.0];
   const REPEATS = [1, 3, 0]; // 0 = 무한
+  const SIZES = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2];
   const LONG_PRESS_MS = 450;
   const NEXT_LINE_GAP_MS = 900;
 
@@ -20,6 +21,7 @@
     show: Object.assign({ ko: true, en: true, pron: true }, saved.show),
     speed: SPEEDS.includes(saved.speed) ? saved.speed : 0.8,
     repeat: REPEATS.includes(saved.repeat) ? saved.repeat : 1,
+    size: SIZES.includes(saved.size) ? saved.size : 1,
   };
   const save = () => localStorage.setItem("prayer-app", JSON.stringify(state));
   const prayer = () => window.PRAYERS.find((p) => p.id === state.prayer);
@@ -57,6 +59,13 @@
       document.body.classList.toggle(`hide-${k}`, !state.show[k]);
       document.querySelector(`[data-show="${k}"]`).setAttribute("aria-pressed", String(state.show[k]));
     }
+  }
+
+  function applySize() {
+    document.documentElement.style.setProperty("--fs", state.size);
+    const i = SIZES.indexOf(state.size);
+    document.querySelector('[data-size="-1"]').disabled = i === 0;
+    document.querySelector('[data-size="1"]').disabled = i === SIZES.length - 1;
   }
 
   function applyControls() {
@@ -242,6 +251,15 @@
   });
 
   document.querySelector(".toggles").addEventListener("click", (e) => {
+    const sz = e.target.closest("button[data-size]");
+    if (sz) {
+      const i = SIZES.indexOf(state.size) + Number(sz.dataset.size);
+      if (i < 0 || i >= SIZES.length) return;
+      state.size = SIZES[i];
+      applySize(); save();
+      toast(`글자 크기 ${Math.round(state.size * 100)}%`);
+      return;
+    }
     const b = e.target.closest("button[data-show]");
     if (!b) return;
     const k = b.dataset.show;
@@ -254,6 +272,7 @@
   // ---- 시작 ---------------------------------------------------------------
   render();
   applyShow();
+  applySize();
   applyControls();
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {

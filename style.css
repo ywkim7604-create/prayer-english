@@ -7,6 +7,7 @@
   --accent: #2f5d8a;
   --accent-soft: #e5eef7;
   --player-h: 88px;
+  --fs: 1;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -46,6 +47,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   flex: 1; padding: 8px 0; border-radius: 999px; font-size: 15px;
   background: transparent; border: 1.5px solid var(--line); color: var(--quiet);
 }
+.chip.size { flex: 0 0 52px; color: var(--ink); font-weight: 600; }
+.chip.size small { font-size: 0.8em; margin-left: 1px; }
 .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); }
 
 main { padding: 12px 16px 0; max-width: 680px; margin: 0 auto; }
@@ -56,10 +59,10 @@ main { padding: 12px 16px 0; max-width: 680px; margin: 0 auto; }
   transition: border-color .15s, background .15s;
 }
 .card.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent) inset; }
-.card .no { position: absolute; top: 12px; right: 14px; font-size: 13px; color: var(--quiet); }
-.card .ko { font-size: 15px; color: var(--quiet); line-height: 1.5; padding-right: 24px; }
-.card .en { font-size: 21px; font-weight: 650; line-height: 1.45; margin: 6px 0; }
-.card .pron { font-size: 15px; color: var(--quiet); line-height: 1.5; }
+.card .no { position: absolute; top: 12px; right: 14px; font-size: calc(13px * var(--fs)); color: var(--quiet); }
+.card .ko { font-size: calc(18px * var(--fs)); color: var(--quiet); line-height: 1.5; padding-right: 24px; }
+.card .en { font-size: calc(21px * var(--fs)); font-weight: 650; line-height: 1.45; margin: 6px 0; }
+.card .pron { font-size: calc(16px * var(--fs)); color: var(--quiet); line-height: 1.5; }
 .card .w { border-radius: 4px; }
 .card .w.pressed { background: var(--accent); color: var(--bg); }
 .hide-ko .ko, .hide-en .en, .hide-pron .pron { display: none; }
@@ -87,3 +90,5 @@ main { padding: 12px 16px 0; max-width: 680px; margin: 0 auto; }
   background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px;
   font-size: 16px; max-width: 90vw; text-align: center;
 }
+.chip:disabled { opacity: 0.35; }
+.card .ko, .card .pron { word-break: keep-all; }

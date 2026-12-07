@@ -48,6 +48,18 @@ results.cards = await ev("document.querySelectorAll('.card').length");
 results.title = await ev("document.title");
 await shot("1-lords-prayer.png");
 
+// 글자 크기: 두 번 키우고 → 한글 크기 확인, 저장 확인, 원래대로
+const koSize = () => ev("getComputedStyle(document.querySelector('.card .ko')).fontSize");
+results.koBase = await koSize();
+await ev("document.querySelector('[data-size=\"1\"]').click()");
+await ev("document.querySelector('[data-size=\"1\"]').click()");
+await sleep(300);
+results.koBigger = await koSize();
+results.sizeSaved = await ev("JSON.parse(localStorage.getItem('prayer-app')).size");
+await shot("1b-bigger-text.png");
+await ev("document.querySelector('[data-size=\"-1\"]').click()");
+await ev("document.querySelector('[data-size=\"-1\"]').click()");
+
 // 구절 누르기 → 그 구절 재생
 await ev("document.querySelector('.card[data-i=\"1\"]').click()");
 await sleep(600);
