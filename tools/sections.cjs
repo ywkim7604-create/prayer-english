@@ -9,7 +9,22 @@ const C = path.join(__dirname, "..", "content");
 const BOOKS = { eph: { ko: "에베소서", en: "Ephesians" }, jhn: { ko: "요한복음", en: "John" } };
 const BOOK_ORDER = ["eph", "jhn"];
 
-module.exports = function loadSections() {
+// 공개 일정: content/bible/schedule.json  { "jhn": { "start": "2026-12-11", "everyDays": 7 } }
+//   → N장은 start + (N-1)×everyDays 일에 공개. 일정이 없는 책은 준비되면 바로 공개.
+const pad = (n) => String(n).padStart(2, "0");
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function releaseDate(book, ch) {
+  const f = path.join(C, "bible", "schedule.json");
+  const sch = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8"))[book] : null;
+  if (!sch) return null;
+  const [y, m, d] = sch.start.split("-").map(Number);
+  return ymd(new Date(y, m - 1, d + (ch - 1) * sch.everyDays));
+}
+
+// opts.report: 공개 안 된(준비만 된) 장 목록을 함께 돌려준다
+module.exports = function loadSections(opts = {}) {
+  const today = ymd(new Date());
+  const waiting = [];
   global.window = global.window || {};
   delete require.cache[require.resolve(path.join(C, "sections.js"))];
   require(path.join(C, "sections.js"));
@@ -27,6 +42,8 @@ module.exports = function loadSections() {
     const src = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
     const notesFile = path.join(dir, f.replace(".src.json", ".json"));
     if (!fs.existsSync(notesFile)) { console.error(`(건너뜀) ${f}: 발음·단어 파일 없음`); continue; }
+    const rel = releaseDate(book, ch);
+    if (rel && rel > today) { waiting.push({ id: `${book}-${chs}`, date: rel }); continue; }
     const notes = JSON.parse(fs.readFileSync(notesFile, "utf8"));
     const b = BOOKS[book];
     out.push({
@@ -42,5 +59,5 @@ module.exports = function loadSections() {
       }),
     });
   }
-  return out;
+  return opts.report ? { sections: out, waiting } : out;
 };

@@ -29,6 +29,7 @@ def korean(book, ch):
     for m in re.finditer(r'<font class="smallTitle">(.*?)</font>|<span class="number">(\d+)&nbsp;(?:&nbsp;)*</span>(.*?)</span>', s, re.S):
         if m.group(1) is not None:
             head = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip()
+            head = re.sub(r"\s*\([^)]*\d+:\d+[^)]*\)\s*$", "", head)  # 끝의 관련 구절 표시 (마 3:1-12; …) 제거
             continue
         n = int(m.group(2))
         t = html.unescape(re.sub(r"<[^>]+>", "", m.group(3)))
