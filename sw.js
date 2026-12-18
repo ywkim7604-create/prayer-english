@@ -1,4 +1,4 @@
-const CACHE = "prayer-app-202612110954";
+const CACHE = "prayer-app-202612190718";
 const ASSETS = [
   "./", "index.html", "style.css", "app.js", "manifest.webmanifest",
   "icon-180.png", "icon-192.png", "icon-512.png",
