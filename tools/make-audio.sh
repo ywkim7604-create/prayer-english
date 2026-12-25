@@ -31,7 +31,7 @@ node -e '
   const sections = require("../tools/sections.cjs")();
   const set = new Set();
   for (const p of sections) for (const l of p.lines)
-    for (const tok of l.en.split(/\s+/)) {
+    for (const tok of l.en.split(/[\s—–]+/)) {
       const k = tok.replace(/[^A-Za-z]/g, "").toLowerCase();
       if (k) set.add(k);
     }

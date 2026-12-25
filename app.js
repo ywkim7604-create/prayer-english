@@ -101,7 +101,7 @@
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
   function wrapWords(en) {
-    return en.split(/(\s+)/).map((tok) => {
+    return en.split(/(\s+|[—–])/).map((tok) => {
       const core = tok.replace(/[^A-Za-z']/g, "");
       return core ? `<span class="w" data-word="${esc(core)}">${esc(tok)}</span>` : esc(tok);
     }).join("");

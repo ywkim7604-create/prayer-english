@@ -93,7 +93,16 @@ def english(book, ch):
     p = ESV(BOOKS_PREFIX)
     p.feed(s)
     clean = lambda t: re.sub(r"\s+", " ", t).replace(" ,", ",").strip()
-    return {k: clean(v) for k, v in p.verses.items()}, {k: clean(v) for k, v in p.heads.items()}
+    verses = {k: clean(v) for k, v in p.verses.items()}
+    heads = {k: clean(v) for k, v in p.heads.items()}
+    # [The earliest manuscripts …] 같은 안내와 [[ ]] 는 본문에서 빼고 소제목 옆에 둔다 (음성으로 읽지 않게)
+    for k, t in verses.items():
+        m = re.match(r"\s*\[(The earliest manuscripts[^\]]*)\]\s*", t)
+        if m:
+            t = t[m.end():]
+            heads[k] = (heads.get(k, "") + " (" + m.group(1) + ")").strip()
+        verses[k] = t.replace("[[", "").replace("]]", "").strip()
+    return verses, heads
 
 
 if __name__ == "__main__":
@@ -101,7 +110,10 @@ if __name__ == "__main__":
     kb, eb, BOOKS_PREFIX = BOOKS[code]
     ko, ko_h = korean(kb, ch)
     en, en_h = english(eb, ch)
-    assert sorted(ko) == sorted(en), f"절 수가 달라요: 한글 {len(ko)} / 영어 {len(en)}"
+    assert set(en) <= set(ko), f"영어에만 있는 절: {sorted(set(en) - set(ko))}"
+    for n in sorted(set(ko) - set(en)):   # 예: 요 5:4 — ESV 는 본문에서 빼고 각주로만 둠
+        en[n] = "(This verse is not in the main text of the ESV.)"
+        print(f"  {n}절: ESV 본문에 없음 → 안내 문구로 채움")
     out = []
     for n in sorted(ko):
         v = {"no": n, "ko": ko[n], "en": en[n]}

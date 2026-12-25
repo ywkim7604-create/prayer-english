@@ -68,7 +68,7 @@ for (const s of SECTIONS) {
     return blobs.length - 1;
   });
   const words = {};
-  for (const l of s.lines) for (const tok of l.en.split(/\s+/)) {
+  for (const l of s.lines) for (const tok of l.en.split(/[\s—–]+/)) {
     const k = wordKey(tok);
     if (!k || k in words) continue;
     const f = C(`audio/words/${k}.m4a`);
